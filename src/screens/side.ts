@@ -54,7 +54,14 @@ export class SideScene implements Scene {
 
   draw(ctx: CanvasRenderingContext2D): void {
     const { w, h } = this.design;
-    paintBackdrop(ctx, w, h, this.time, this.look.theme);
+    paintBackdrop(
+      ctx,
+      w,
+      h,
+      this.time,
+      this.look.theme,
+      this.look.renderer === 'webgl' ? 'transparent' : 'opaque',
+    );
     fillText(
       ctx,
       this.look.labels.brand,

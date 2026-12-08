@@ -70,7 +70,12 @@ export interface RankApiOptions {
   eventId: number;
 }
 
-export type PresetId = 'longzhu' | 'minimal' | 'esports';
+export type PresetId = 'longzhu' | 'minimal' | 'esports' | 'sports' | 'festival';
+
+export type LocaleId = 'en' | 'zh-CN';
+
+/** `webgl` is experimental and falls back to Canvas 2D when WebGL2 is missing. */
+export type RendererId = 'canvas2d' | 'webgl';
 
 export interface Theme {
   id: string;
@@ -163,6 +168,16 @@ export interface CreateStageOptions {
   adapter?: DataAdapter;
   /** Fired after the stage applies a rank, gift, elimination, or total-score change. */
   onEvent?: (event: OverlayEvent) => void;
+  /**
+   * Replace preset copy without changing colors. `en` and `zh-CN` ship in the library.
+   * Omit it to keep the preset's own labels.
+   */
+  locale?: LocaleId;
+  /**
+   * Experimental WebGL2 backdrop and embers behind the Canvas 2D UI.
+   * Defaults to `canvas2d`. Falls back to Canvas 2D when WebGL2 is unavailable.
+   */
+  renderer?: RendererId;
 }
 
 export type SimAction =

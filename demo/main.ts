@@ -1,5 +1,12 @@
 import screenjs from '../src/index';
-import type { OverlayEvent, PresetId, ScreenType, SimAction } from '../src/index';
+import type {
+  LocaleId,
+  OverlayEvent,
+  PresetId,
+  RendererId,
+  ScreenType,
+  SimAction,
+} from '../src/index';
 import {
   createGrokCommentator,
   createMockCommentator,
@@ -20,6 +27,8 @@ const PRESETS: { id: PresetId; label: string }[] = [
   { id: 'longzhu', label: 'Longzhu' },
   { id: 'minimal', label: 'Minimal' },
   { id: 'esports', label: 'Esports' },
+  { id: 'sports', label: 'Sports' },
+  { id: 'festival', label: 'Festival' },
 ];
 
 const ACTIONS: Record<ScreenType, [SimAction, string][]> = {
@@ -50,6 +59,9 @@ const requestedScene = params.get('type');
 const requestedPreset = params.get('preset');
 let scene: ScreenType = isScene(requestedScene) ? requestedScene : 'guaping-left';
 let preset: PresetId = isPreset(requestedPreset) ? requestedPreset : 'longzhu';
+const requestedLocale = params.get('lang');
+let locale: LocaleId | undefined = isLocale(requestedLocale) ? requestedLocale : undefined;
+let renderer: RendererId = params.get('renderer') === 'webgl' ? 'webgl' : 'canvas2d';
 const env: 'cn' | 'test' = params.get('env') === 'test' ? 'test' : 'cn';
 const shot = params.get('shot');
 let auto = params.get('auto') !== '0' && !shot;
@@ -67,6 +79,7 @@ const version = document.querySelector<HTMLElement>('#version');
 const lines = document.querySelector<HTMLOListElement>('#lines');
 const keyInput = document.querySelector<HTMLInputElement>('#xai-key');
 const mode = document.querySelector<HTMLElement>('#commentary-mode');
+const locales = document.querySelector<HTMLElement>('#locales');
 
 if (
   !canvas ||
@@ -77,7 +90,8 @@ if (
   !version ||
   !lines ||
   !keyInput ||
-  !mode
+  !mode ||
+  !locales
 ) {
   throw new Error('Demo markup is incomplete');
 }
@@ -89,6 +103,7 @@ const autoEl: HTMLButtonElement = autoButton;
 const lineList: HTMLOListElement = lines;
 const keyEl: HTMLInputElement = keyInput;
 const modeEl: HTMLElement = mode;
+const localeNav: HTMLElement = locales;
 
 version.textContent = `v${screenjs.version}`;
 keyInput.value = localStorage.getItem(KEY_STORAGE) ?? '';
@@ -118,6 +133,31 @@ for (const item of PRESETS) {
   themeNav.append(button);
 }
 
+for (const item of [
+  { id: 'en' as const, label: 'EN' },
+  { id: 'zh-CN' as const, label: '中文' },
+]) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.textContent = item.label;
+  button.dataset.locale = item.id;
+  button.addEventListener('click', () => {
+    locale = item.id;
+    mount();
+  });
+  localeNav.append(button);
+}
+
+const webglButton = document.createElement('button');
+webglButton.type = 'button';
+webglButton.textContent = 'WebGL';
+webglButton.title = 'Experimental WebGL backdrop. Falls back to Canvas 2D.';
+webglButton.addEventListener('click', () => {
+  renderer = renderer === 'webgl' ? 'canvas2d' : 'webgl';
+  mount();
+});
+localeNav.append(webglButton);
+
 autoButton.addEventListener('click', () => {
   auto = !auto;
   syncAuto();
@@ -146,6 +186,8 @@ function mount(): void {
     type: scene,
     env,
     preset,
+    locale,
+    renderer,
     mock: false,
     onEvent: (event) => void narrate(event),
   });
@@ -163,6 +205,11 @@ function mount(): void {
   const url = new URL(location.href);
   url.searchParams.set('type', scene);
   url.searchParams.set('preset', preset);
+  if (locale) url.searchParams.set('lang', locale);
+  webglButton.classList.toggle('active', renderer === 'webgl');
+  for (const button of localeNav.querySelectorAll<HTMLButtonElement>('button[data-locale]')) {
+    button.classList.toggle('active', button.dataset.locale === locale);
+  }
   history.replaceState(null, '', url);
 }
 
@@ -245,5 +292,9 @@ function isScene(value: string | null): value is ScreenType {
 }
 
 function isPreset(value: string | null): value is PresetId {
-  return value === 'longzhu' || value === 'minimal' || value === 'esports';
+  return PRESETS.some((item) => item.id === value);
+}
+
+function isLocale(value: string | null): value is LocaleId {
+  return value === 'en' || value === 'zh-CN';
 }

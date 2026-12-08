@@ -1,6 +1,6 @@
 {
   "name": "longzhu-screen",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "龙珠直播活动大屏：挂屏排行、侧屏榜单与主屏弹幕的 HTML5 Canvas 渲染库",
   "type": "module",
   "main": "./dist/screen.cjs",
@@ -19,6 +19,26 @@
     "./adapters": {
       "types": "./dist/adapters/index.d.ts",
       "import": "./dist/adapters.js"
+    },
+    "./react": {
+      "types": "./dist/react/stage.d.ts",
+      "import": "./dist/react.js"
+    },
+    "./vue": {
+      "types": "./dist/vue/stage.d.ts",
+      "import": "./dist/vue.js"
+    }
+  },
+  "peerDependencies": {
+    "react": ">=18",
+    "vue": ">=3.3"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    },
+    "vue": {
+      "optional": true
     }
   },
   "files": [
@@ -56,15 +76,20 @@
   },
   "homepage": "https://yixiu08.github.io/lz-screen/",
   "devDependencies": {
-    "@types/node": "^22.19.1",
     "@eslint/js": "^10.0.1",
-    "eslint": "^9.39.1",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "eslint": "^10.16.0",
     "eslint-config-prettier": "^10.1.8",
-    "happy-dom": "^17.6.3",
+    "happy-dom": "^21.0.4",
     "prettier": "^3.6.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.46.2",
     "vite": "^6.4.1",
-    "vitest": "^3.2.4"
+    "vitest": "^5.1.2",
+    "vue": "^3.5.47"
   }
 }
