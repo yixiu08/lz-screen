@@ -1,5 +1,6 @@
-import { BIG_GIFT_MIN, SIDE_GIFT_MIN, giftStyle } from '../data/presets';
-import type { GiftInput, GiftStyle } from '../types';
+import { giftStyle } from '../data/presets';
+import { LONGZHU_RULES } from '../config/look';
+import type { GiftInput, GiftStyle, Rules } from '../types';
 
 export interface GiftGates {
   style: GiftStyle | null;
@@ -11,15 +12,15 @@ export interface GiftGates {
   big: boolean;
 }
 
-export function classifyGift(gift: GiftInput): GiftGates {
+export function classifyGift(gift: GiftInput, rules: Rules = LONGZHU_RULES): GiftGates {
   const style = giftStyle(gift.itemType);
   const count = gift.count;
   const countable = style !== null && Number.isFinite(count) && count > 0;
-  const scored = countable && style.kind !== 'cheer';
+  const scored = countable && (rules.showCheer || style.kind !== 'cheer');
   return {
     style,
-    side: scored && count >= SIDE_GIFT_MIN,
+    side: scored && count >= rules.sideGiftMin,
     danmu: scored,
-    big: scored && count >= BIG_GIFT_MIN,
+    big: scored && count >= rules.bigGiftMin,
   };
 }

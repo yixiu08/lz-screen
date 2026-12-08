@@ -1,4 +1,5 @@
-import { FONT } from '../data/presets';
+import type { OverlayLook } from '../config/look';
+import { giftPresentation } from '../config/look';
 import { classifyGift } from '../logic/gifts';
 import { formatScore, truncateName } from '../logic/format';
 import { randomGift } from '../logic/simulate';
@@ -42,7 +43,10 @@ export class MainScene implements Scene {
   private time = 0;
   private readonly embers = new EmberField(48);
 
-  constructor(private readonly design: DesignSize) {
+  constructor(
+    private readonly design: DesignSize,
+    private readonly look: OverlayLook,
+  ) {
     this.pushGift({ user: '夜航船', anchor: '珮瑜', count: 666, itemType: 'yzcmghp' });
     this.pushGift({ user: '南风', anchor: '破狼', count: 3344, itemType: 'yzcmgrp' });
     for (const item of this.danmu) item.life = 1.6;
@@ -84,13 +88,20 @@ export class MainScene implements Scene {
 
   draw(ctx: CanvasRenderingContext2D): void {
     const { w, h } = this.design;
-    paintBackdrop(ctx, w, h, this.time);
+    paintBackdrop(ctx, w, h, this.time, this.look.theme);
     this.drawWings(ctx, w, h);
     this.embers.draw(ctx);
     for (const item of this.danmu) this.drawDanmu(ctx, item);
     this.drawPlaque(ctx, w);
     if (this.burst) this.drawBurst(ctx, w, h, this.burst);
-    fillText(ctx, 'LONGZHU  ·  主屏', 48, 40, `700 22px ${FONT}`, '#f0d7a4');
+    fillText(
+      ctx,
+      `${this.look.labels.brand}  ·  ${this.look.labels.main}`,
+      48,
+      40,
+      `700 22px ${this.look.theme.font}`,
+      this.look.theme.accent,
+    );
   }
 
   destroy(): void {
@@ -103,8 +114,9 @@ export class MainScene implements Scene {
   applyRank(): void {}
 
   pushGift(gift: GiftInput): void {
-    const gates = classifyGift(gift);
+    const gates = classifyGift(gift, this.look.rules);
     if (!gates.style) return;
+    const face = giftPresentation(gates.style.kind, this.look);
     if (gates.danmu) {
       const side = this.playLeft ? 'left' : 'right';
       this.playLeft = !this.playLeft;
@@ -112,9 +124,9 @@ export class MainScene implements Scene {
         user: gift.user,
         anchor: gift.anchor,
         count: gift.count,
-        label: gates.style.label,
-        color: gates.style.color,
-        ink: gates.style.ink,
+        label: face.label,
+        color: face.color,
+        ink: face.ink,
         side,
         y0: 200 + Math.random() * 560,
         life: 0,
@@ -127,10 +139,17 @@ export class MainScene implements Scene {
         user: gift.user,
         anchor: gift.anchor,
         count: gift.count,
-        label: gates.style.label,
-        color: gates.style.color,
+        label: face.label,
+        color: face.color,
         elapsed: 0,
         phase: 'in',
+      });
+    }
+    if (gates.danmu || gates.big) {
+      this.look.emit?.({
+        kind: 'gift',
+        summary: `${gift.user} ${this.look.labels.sentTo} ${gift.anchor} x${gift.count}`,
+        at: Date.now(),
       });
     }
   }
@@ -138,6 +157,7 @@ export class MainScene implements Scene {
   setTotalScore(score: number): void {
     if (!Number.isFinite(score) || score < 0) return;
     this.total = score;
+    this.look.emit?.({ kind: 'score', summary: String(Math.round(score)), at: Date.now() });
   }
 
   setGuilds(): void {}
@@ -172,11 +192,27 @@ export class MainScene implements Scene {
     gradient.addColorStop(1, 'rgba(16, 12, 10, 0.92)');
     ctx.fillStyle = gradient;
     ctx.fill();
-    ctx.strokeStyle = 'rgba(240, 210, 160, 0.55)';
+    ctx.strokeStyle = this.look.theme.line;
     ctx.lineWidth = 2;
     ctx.stroke();
-    fillText(ctx, '全场火力', w / 2, y + 42, `600 20px ${FONT}`, 'rgba(243,226,194,0.7)', 'center');
-    fillText(ctx, formatScore(this.shown), w / 2, y + 98, `700 64px ${FONT}`, '#fff6e4', 'center');
+    fillText(
+      ctx,
+      this.look.labels.total,
+      w / 2,
+      y + 42,
+      `600 20px ${this.look.theme.font}`,
+      this.look.theme.muted,
+      'center',
+    );
+    fillText(
+      ctx,
+      formatScore(this.shown),
+      w / 2,
+      y + 98,
+      `700 64px ${this.look.theme.font}`,
+      this.look.theme.ink,
+      'center',
+    );
     ctx.restore();
   }
 
@@ -189,20 +225,35 @@ export class MainScene implements Scene {
     const travel = laneLeft ? -80 - t * 120 : 80 + t * 120;
     const x = originX + travel;
     const y = item.y0 - t * 90;
-    const text = `${truncateName(item.user, 6)}  赠送  ${truncateName(item.anchor, 6)}`;
+    const text = `${truncateName(item.user, 6)}  ${this.look.labels.gave}  ${truncateName(item.anchor, 6)}`;
     ctx.save();
     ctx.globalAlpha = Math.max(0, fade);
     ctx.translate(x, y);
     ctx.scale(scale, scale);
-    ctx.font = `700 22px ${FONT}`;
+    ctx.font = `700 22px ${this.look.theme.font}`;
     const textWidth = ctx.measureText(text).width;
     const width = textWidth + 168;
     roundRect(ctx, laneLeft ? 0 : -width, -28, width, 64, 32);
     ctx.fillStyle = item.color;
     ctx.fill();
-    fillText(ctx, text, laneLeft ? 24 : -width + 24, -4, `700 22px ${FONT}`, item.ink);
+    fillText(
+      ctx,
+      text,
+      laneLeft ? 24 : -width + 24,
+      -4,
+      `700 22px ${this.look.theme.font}`,
+      item.ink,
+    );
     const countX = laneLeft ? width - 24 : -24;
-    fillText(ctx, `x${formatScore(item.count)}`, countX, 0, `700 24px ${FONT}`, item.ink, 'right');
+    fillText(
+      ctx,
+      `x${formatScore(item.count)}`,
+      countX,
+      0,
+      `700 24px ${this.look.theme.font}`,
+      item.ink,
+      'right',
+    );
     ctx.restore();
   }
 
@@ -231,17 +282,25 @@ export class MainScene implements Scene {
     ctx.beginPath();
     ctx.arc(0, 0, 360, 0, Math.PI * 2);
     ctx.fill();
-    fillText(ctx, burst.label, 0, -150, `700 28px ${FONT}`, burst.color, 'center');
-    fillText(ctx, formatScore(burst.count), 0, -40, `700 120px ${FONT}`, '#fff8ee', 'center');
-    const line = `${truncateName(burst.user, 6)}  送给  ${truncateName(burst.anchor, 6)}`;
-    ctx.font = `600 28px ${FONT}`;
+    fillText(ctx, burst.label, 0, -150, `700 28px ${this.look.theme.font}`, burst.color, 'center');
+    fillText(
+      ctx,
+      formatScore(burst.count),
+      0,
+      -40,
+      `700 120px ${this.look.theme.font}`,
+      '#fff8ee',
+      'center',
+    );
+    const line = `${truncateName(burst.user, 6)}  ${this.look.labels.sentTo}  ${truncateName(burst.anchor, 6)}`;
+    ctx.font = `600 28px ${this.look.theme.font}`;
     const lineWidth = ctx.measureText(line).width + 64;
     roundRect(ctx, -lineWidth / 2, 70, lineWidth, 64, 32);
     ctx.fillStyle = 'rgba(255,255,255,0.08)';
     ctx.fill();
     ctx.strokeStyle = burst.color;
     ctx.stroke();
-    fillText(ctx, line, 0, 102, `600 28px ${FONT}`, '#fff8ee', 'center');
+    fillText(ctx, line, 0, 102, `600 28px ${this.look.theme.font}`, '#fff8ee', 'center');
     ctx.restore();
   }
 }

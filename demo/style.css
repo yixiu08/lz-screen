@@ -127,8 +127,8 @@ nav {
 .stage-box {
   --aspect: 2;
   position: relative;
-  width: min(100%, calc((100vh - 188px) * var(--aspect)));
-  max-height: calc(100vh - 188px);
+  width: min(100%, calc((100vh - 300px) * var(--aspect)));
+  max-height: calc(100vh - 300px);
   aspect-ratio: var(--aspect);
   border-radius: 28px;
   overflow: hidden;
@@ -163,6 +163,84 @@ canvas {
   color: var(--muted);
   font-size: 12px;
   white-space: nowrap;
+}
+
+html[data-preset='minimal'] {
+  color-scheme: light;
+  --bg: #f4f0e8;
+  --ink: #1c1917;
+  --muted: rgba(28, 25, 23, 0.62);
+  --gold: #9a3412;
+  --line: rgba(28, 25, 23, 0.16);
+  --panel: rgba(255, 255, 255, 0.92);
+}
+
+html[data-preset='esports'] {
+  --bg: #070b16;
+  --gold: #3ee0ff;
+  --line: rgba(62, 224, 255, 0.4);
+  --panel: rgba(8, 16, 36, 0.88);
+}
+
+#commentary {
+  width: min(960px, 100%);
+  display: grid;
+  grid-template-columns: 1.2fr 0.8fr;
+  gap: 8px 16px;
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+}
+
+.commentary-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+#commentary-mode {
+  color: var(--gold);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+#lines {
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+  min-height: 3.2em;
+}
+
+#lines li {
+  margin: 0 0 4px;
+  color: var(--ink);
+  font-size: 14px;
+}
+
+#commentary label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+#xai-key {
+  font: inherit;
+  color: var(--ink);
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 8px 12px;
+}
+
+#commentary p {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
 }
 
 @media (max-width: 860px) {

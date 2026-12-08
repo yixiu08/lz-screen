@@ -1,3 +1,4 @@
+import { resolveLook } from './config/look';
 import { DESIGN_BY_TYPE, GUILD_BOARD, PEOPLE_BOARD, STAGE_INDEX, anchorsFor } from './data/presets';
 import { LiveFeed } from './feed/live';
 import { MockFeed } from './feed/mock';
@@ -41,7 +42,8 @@ export function openSession(
   if (!design) throw new Error(`未知的屏幕类型: ${String(options?.type)}`);
 
   closeSession(api);
-  const scene = createScene(options, design);
+  const look = resolveLook(options);
+  const scene = createScene(options, design, look);
   const stage = new ScreenStage(canvas, design, scene);
   const token = ++serial;
   activeToken = token;
@@ -54,17 +56,22 @@ export function openSession(
   const feeds: { destroy(): void }[] = [];
 
   try {
-    if (live) {
-      const liveFeed = new LiveFeed(session, options);
-      liveFeed.start();
-      rankWS = liveFeed.rankWS;
-      rankScore = liveFeed.rankScore;
-      feeds.push(liveFeed);
-    }
-    if (mock) {
-      const mockFeed = new MockFeed(session);
-      mockFeed.start();
-      feeds.push(mockFeed);
+    if (options.adapter) {
+      options.adapter.start(session);
+      feeds.push({ destroy: () => options.adapter?.stop() });
+    } else {
+      if (live) {
+        const liveFeed = new LiveFeed(session, options);
+        liveFeed.start();
+        rankWS = liveFeed.rankWS;
+        rankScore = liveFeed.rankScore;
+        feeds.push(liveFeed);
+      }
+      if (mock) {
+        const mockFeed = new MockFeed(session);
+        mockFeed.start();
+        feeds.push(mockFeed);
+      }
     }
   } catch (error) {
     for (const feed of feeds) feed.destroy();
@@ -145,9 +152,13 @@ function bindSession(
   };
 }
 
-function createScene(options: CreateStageOptions, design: DesignSize): Scene {
-  if (options.type === 'ceping') return new SideScene(design, GUILD_BOARD, PEOPLE_BOARD);
-  if (options.type === 'zhuping') return new MainScene(design);
+function createScene(
+  options: CreateStageOptions,
+  design: DesignSize,
+  look: ReturnType<typeof resolveLook>,
+): Scene {
+  if (options.type === 'ceping') return new SideScene(design, GUILD_BOARD, PEOPLE_BOARD, look);
+  if (options.type === 'zhuping') return new MainScene(design, look);
   const seeds = options.anchors ?? anchorsFor(options.type, options.env);
-  return new GuapingScene(design, seeds, options.type === 'guaping-right' ? 'right' : 'left');
+  return new GuapingScene(design, seeds, options.type === 'guaping-right' ? 'right' : 'left', look);
 }
