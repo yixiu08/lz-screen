@@ -57,7 +57,7 @@
   "homepage": "https://yixiu08.github.io/lz-screen/",
   "devDependencies": {
     "@types/node": "^22.19.1",
-    "@eslint/js": "^9.39.1",
+    "@eslint/js": "^10.0.1",
     "eslint": "^9.39.1",
     "eslint-config-prettier": "^10.1.8",
     "happy-dom": "^17.6.3",
