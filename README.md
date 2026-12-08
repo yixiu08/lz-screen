@@ -1,6 +1,15 @@
 # longzhu-screen
 
+[![CI](https://github.com/yixiu08/lz-screen/actions/workflows/ci.yml/badge.svg)](https://github.com/yixiu08/lz-screen/actions/workflows/ci.yml)
+[![Pages](https://github.com/yixiu08/lz-screen/actions/workflows/pages.yml/badge.svg)](https://yixiu08.github.io/lz-screen/)
+
 龙珠直播「一战成名」活动大屏的 HTML5 渲染库。一块画布上切换三种现场画面：五人挂屏、侧屏榜单、主屏弹幕。
+
+**在线演示：** <https://yixiu08.github.io/lz-screen/>
+
+![自动演示](docs/demo.gif)
+
+静态画面：左挂屏、侧屏礼物、主屏大额礼物。
 
 ![左挂屏](docs/guaping.png)
 
@@ -25,11 +34,20 @@
 
 ## 安装
 
+没有发布到 npm，`npm install longzhu-screen` 会 404。克隆仓库自己构建，或从 [Releases](https://github.com/yixiu08/lz-screen/releases) 下载 `dist` 压缩包。
+
 ```bash
-npm install longzhu-screen
+git clone https://github.com/yixiu08/lz-screen.git
+cd lz-screen
+npm install
+npm run build
 ```
 
-浏览器直接引用：
+构建结果：
+
+- ESM：`dist/longzhu-screen.js`
+- 浏览器 UMD，全局名 `screenjs`：`dist/screen.js`
+- CommonJS：`dist/screen.cjs`
 
 ```html
 <script src="./dist/screen.js"></script>
@@ -42,7 +60,7 @@ npm install longzhu-screen
 ## 使用
 
 ```ts
-import screenjs from 'longzhu-screen';
+import screenjs from './dist/longzhu-screen.js';
 
 const session = screenjs.createStage(canvas, {
   type: 'guaping-left', // guaping-right | ceping | zhuping
@@ -114,7 +132,7 @@ npm run build  # dist/ 库产物 + demo-dist/ 静态演示
 
 演示页可以用查询参数打开某一块屏：`?type=zhuping&env=test`。键盘 `1`–`4` 切换画面，`a` 开关自动演示，空格触发当前画面的第一个动作。
 
-`npm run build` 生成的 `demo-dist/` 可以直接放到 GitHub Pages。仓库里的 Pages 工作流会在推到 `master` 时部署它。
+`npm run build` 会把演示页打到 `demo-dist/`。推到 `master` 时，Pages 工作流用相对路径发布到 <https://yixiu08.github.io/lz-screen/>。
 
 ## 2.0 的破坏性变更
 
@@ -131,12 +149,14 @@ npm run build  # dist/ 库产物 + demo-dist/ 静态演示
 
 Version 2 replaces the Gulp 3 / Browserify / CreateJS toolchain with TypeScript, Vite, and a single Canvas 2D loop. The 2017 asset CDN and sockets are retired, so the library ships its own graphics and a simulated feed. Pass `live: true` to opt back into those historical endpoints.
 
+The package is not on npm. Clone the repo and run `npm install && npm run build`, or download the `dist` archive from Releases. Then:
+
 ```ts
-import screenjs from 'longzhu-screen';
+import screenjs from './dist/longzhu-screen.js';
 
 const session = screenjs.createStage(canvas, { type: 'guaping-left', env: 'cn' });
 session.pushGift({ user: 'Nanfeng', anchor: 'Polang', count: 9999, itemType: 'yzcmgrp' });
 session.destroy();
 ```
 
-The UMD build still installs a global named `screenjs` from `dist/screen.js`. Gift thresholds are unchanged: side-screen gifts at 3344, full-screen bursts at 9999, cheers (`yzcmmfp`) are classified but not shown. See the Chinese sections above for the full API and the 2.0 breaking changes.
+Live demo: <https://yixiu08.github.io/lz-screen/>. The UMD build still installs a global named `screenjs` from `dist/screen.js`. Gift thresholds are unchanged: side-screen gifts at 3344, full-screen bursts at 9999, cheers (`yzcmmfp`) are classified but not shown. See the Chinese sections above for the full API and the 2.0 breaking changes.
