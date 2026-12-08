@@ -1,48 +1,62 @@
 {
   "name": "longzhu-screen",
-  "version": "1.0.0",
-  "description": "HTML5 LONGZHU-SCREEN",
-  "main": "./dist/screen.js",
-  "module": "./src/screen.js",
-  "jsnext:main": "./src/screen.js",
-  "types": "",
-  "repository": {},
-  "keywords": [
-    "html5",
-    "javascript"
+  "version": "2.0.0",
+  "description": "龙珠直播活动大屏：挂屏排行、侧屏榜单与主屏弹幕的 HTML5 Canvas 渲染库",
+  "type": "module",
+  "main": "./dist/screen.cjs",
+  "module": "./dist/longzhu-screen.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/longzhu-screen.js",
+      "require": "./dist/screen.cjs"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
   ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
-    "dev": "gulp watch",
-    "build": "gulp release",
-    "sprite": "gulp sprite"
+    "dev": "vite --config vite.demo.config.ts",
+    "build": "tsc --noEmit && vite build && tsc -p tsconfig.build.json && vite build --config vite.demo.config.ts",
+    "test": "vitest run",
+    "lint": "eslint . && prettier --check .",
+    "format": "prettier --write ."
   },
-  "dependencies": {
-    "es6-promise": "^4.1.0",
-    "loadjs": "^3.5.1",
-    "webworkify": "^1.4.0"
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yixiu08/lz-screen.git"
   },
-  "devDependencies": {
-    "axios": "^0.17.1",
-    "babel-preset-es2015": "^6.24.0",
-    "babelify": "^7.3.0",
-    "browser-sync": "^2.18.13",
-    "browserify": "^13.1.1",
-    "browserify-derequire": "^0.9.4",
-    "browserify-versionify": "^1.0.6",
-    "del": "^2.2.0",
-    "gulp": "^3.9.1",
-    "gulp-cli": "^1.2.2",
-    "gulp-eslint": "^3.0.1",
-    "gulp-header": "^1.8.8",
-    "gulp-rename": "^1.2.2",
-    "gulp-sourcemaps": "^2.4.1",
-    "gulp-uglify": "^2.1.1",
-    "gulp.spritesmith": "^6.8.0",
-    "opn": "^5.1.0",
-    "vinyl-buffer": "^1.0.0",
-    "vinyl-source-stream": "^1.1.0",
-    "watchify": "^3.9.0"
-  },
+  "keywords": [
+    "longzhu",
+    "html5",
+    "canvas",
+    "danmu",
+    "leaderboard",
+    "live"
+  ],
   "author": "longzhu",
-  "license": "Apache-2.0"
+  "license": "Apache-2.0",
+  "bugs": {
+    "url": "https://github.com/yixiu08/lz-screen/issues"
+  },
+  "homepage": "https://github.com/yixiu08/lz-screen#readme",
+  "devDependencies": {
+    "@types/node": "^22.19.1",
+    "@eslint/js": "^9.39.1",
+    "eslint": "^9.39.1",
+    "eslint-config-prettier": "^10.1.8",
+    "happy-dom": "^17.6.3",
+    "prettier": "^3.6.2",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.46.2",
+    "vite": "^6.4.1",
+    "vitest": "^3.2.4"
+  }
 }
