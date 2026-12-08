@@ -1,86 +1,35 @@
-<!DOCTYPE html>
-<html>
-
-<head>
-    <meta content="text/html; charset=utf-8" http-equiv="Content-Type">
-    <title>一战成名决赛</title>
-
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-        }
-
-        #doCanvas {
-            /* width: 100%;
-            height: 100%; */
-            background-color: #1e160d;
-            background: rgba(255, 255, 155, 0);
-            position: absolute;
-            top: 0;
-        }
-
-        .test {
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            overflow: hidden;
-        }
-
-        #video {
-            max-height: 100%;
-            max-width: 100%;
-            object-fit: contain;
-            display: none
-        }
-    </style>
-</head>
-
-<body style="overflow:hidden">
-    <script src="//player.plures.net/prod/activity/createjs-2015.11.26.min.js"></script>
-    <script src="../dist/screen.js"></script>
-    <div class="test">
-        <video autoplay loop name="media" id="video">
-            <source  type="video/mp4">
-        </video>
-        <canvas name="doCanvas" id="doCanvas" width="1697" height="1080"></canvas>
-
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>LONGZHU SCREEN · 龙珠活动大屏</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header>
+        <div class="brand">
+          <span class="mark" aria-hidden="true">LZ</span>
+          <div>
+            <strong>LONGZHU SCREEN</strong>
+            <span>一战成名 · HTML5 活动大屏</span>
+          </div>
+        </div>
+        <nav id="scenes" aria-label="屏幕类型"></nav>
+        <div class="meta">
+          <button id="env" type="button">正式环境</button>
+          <button id="auto" type="button" aria-pressed="true">自动演示</button>
+          <span id="version"></span>
+        </div>
+      </header>
+      <div class="frame">
+        <div class="stage-box" id="stageBox">
+          <canvas id="stage" aria-label="活动大屏画面"></canvas>
+        </div>
+        <div class="dock" id="dock" role="toolbar" aria-label="演示控制"></div>
+      </div>
     </div>
-    <script>
-        function loadStage() {
-
-            var mytype = GetQueryString("type");
-            if (mytype != null && mytype.toString().length > 1) {
-                mytype = GetQueryString("type")
-            }
-
-            var env = GetQueryString("env");
-            if (env != null && env.toString().length > 1) {
-                env = GetQueryString("env")
-            }
-            var element = document.getElementById('doCanvas');
-            stage = screenjs.createStage(element, {
-                type: mytype,
-                env: env
-            });
-        }
-
-        document.addEventListener('DOMContentLoaded', function () {
-            console.log('START------11111-------START', new Date);
-            loadStage();
-        });
-
-
-        function GetQueryString(name) {
-            var reg = new RegExp("(^|&)" + name + "=([^&]*)(&|$)");
-            var r = window.location.search.substr(1).match(reg);
-            if (r != null) return unescape(r[2]);
-            return null;
-        }
-    </script>
-
-</body>
-
+    <script type="module" src="./main.ts"></script>
+  </body>
 </html>
