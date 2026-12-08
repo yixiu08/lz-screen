@@ -46,7 +46,7 @@
   "bugs": {
     "url": "https://github.com/yixiu08/lz-screen/issues"
   },
-  "homepage": "https://github.com/yixiu08/lz-screen#readme",
+  "homepage": "https://yixiu08.github.io/lz-screen/",
   "devDependencies": {
     "@types/node": "^22.19.1",
     "@eslint/js": "^9.39.1",
