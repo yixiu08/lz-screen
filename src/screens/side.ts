@@ -1,4 +1,5 @@
-import { FONT } from '../data/presets';
+import type { OverlayLook } from '../config/look';
+import { giftPresentation } from '../config/look';
 import { classifyGift } from '../logic/gifts';
 import { formatScore, truncateName } from '../logic/format';
 import { jitterBoard, randomGift } from '../logic/simulate';
@@ -30,6 +31,7 @@ export class SideScene implements Scene {
     private readonly design: DesignSize,
     guilds: readonly BoardEntry[],
     people: readonly BoardEntry[],
+    private readonly look: OverlayLook,
   ) {
     this.guilds = guilds.map((row) => ({ ...row }));
     this.people = people.map((row) => ({ ...row }));
@@ -52,12 +54,26 @@ export class SideScene implements Scene {
 
   draw(ctx: CanvasRenderingContext2D): void {
     const { w, h } = this.design;
-    paintBackdrop(ctx, w, h, this.time);
-    fillText(ctx, 'LONGZHU', 40, 34, `700 20px ${FONT}`, '#f0d7a4');
-    fillText(ctx, '一战成名  ·  侧屏', 168, 34, `500 20px ${FONT}`, 'rgba(243,226,194,0.72)');
+    paintBackdrop(ctx, w, h, this.time, this.look.theme);
+    fillText(
+      ctx,
+      this.look.labels.brand,
+      40,
+      34,
+      `700 20px ${this.look.theme.font}`,
+      this.look.theme.accent,
+    );
+    fillText(
+      ctx,
+      `${this.look.labels.show}  ·  ${this.look.labels.side}`,
+      168,
+      34,
+      `500 20px ${this.look.theme.font}`,
+      this.look.theme.muted,
+    );
 
-    this.drawBoard(ctx, 36, 68, 500, h - 104, '龙珠大公会', this.guilds, 'guild');
-    this.drawBoard(ctx, 556, 68, 500, h - 104, '龙珠大人物', this.people, 'person');
+    this.drawBoard(ctx, 36, 68, 500, h - 104, this.look.labels.guilds, this.guilds, 'guild');
+    this.drawBoard(ctx, 556, 68, 500, h - 104, this.look.labels.people, this.people, 'person');
     this.drawTicker(ctx, 1076, 68, w - 1076 - 36, h - 104);
   }
 
@@ -68,8 +84,9 @@ export class SideScene implements Scene {
   applyRank(): void {}
 
   pushGift(gift: GiftInput): void {
-    const gates = classifyGift(gift);
+    const gates = classifyGift(gift, this.look.rules);
     if (!gates.side || !gates.style) return;
+    const face = giftPresentation(gates.style.kind, this.look);
     if (this.gifts.length >= MAX_ROWS) {
       for (const row of this.gifts) row.target -= ROW;
     }
@@ -78,14 +95,19 @@ export class SideScene implements Scene {
       user: gift.user,
       anchor: gift.anchor,
       count: gift.count,
-      label: gates.style.label,
-      color: gates.style.color,
-      ink: gates.style.ink,
+      label: face.label,
+      color: face.color,
+      ink: face.ink,
       y: 150 + index * ROW + 36,
       target: 118 + index * ROW,
       life: 0,
     });
     if (this.gifts.length > MAX_ROWS + 1) this.gifts.shift();
+    this.look.emit?.({
+      kind: 'gift',
+      summary: `${gift.user} ${this.look.labels.gave} ${gift.anchor} x${gift.count}`,
+      at: Date.now(),
+    });
   }
 
   setTotalScore(): void {}
@@ -121,14 +143,21 @@ export class SideScene implements Scene {
   ): void {
     ctx.save();
     roundRect(ctx, x, y, w, h, 24);
-    ctx.fillStyle = 'rgba(16, 13, 18, 0.78)';
+    ctx.fillStyle = this.look.theme.panel;
     ctx.fill();
-    ctx.strokeStyle = 'rgba(240, 210, 160, 0.22)';
+    ctx.strokeStyle = this.look.theme.line;
     ctx.lineWidth = 1.5;
     ctx.stroke();
 
-    fillText(ctx, title, x + 28, y + 40, `700 28px ${FONT}`, '#f6e7c8');
-    ctx.strokeStyle = 'rgba(224,177,90,0.35)';
+    fillText(
+      ctx,
+      title,
+      x + 28,
+      y + 40,
+      `700 28px ${this.look.theme.font}`,
+      this.look.theme.accent,
+    );
+    ctx.strokeStyle = this.look.theme.line;
     ctx.beginPath();
     ctx.moveTo(x + 28, y + 68);
     ctx.lineTo(x + w - 28, y + 68);
@@ -136,33 +165,41 @@ export class SideScene implements Scene {
 
     rows.forEach((row, index) => {
       const rowY = y + 110 + index * 250;
-      const color = rankColor(index + 1);
+      const color = rankColor(index + 1, this.look.theme);
       fillText(
         ctx,
         String(index + 1).padStart(2, '0'),
         x + 28,
         rowY + 36,
-        `700 28px ${FONT}`,
+        `700 28px ${this.look.theme.font}`,
         color,
       );
-      if (shape === 'person') drawAvatar(ctx, x + 130, rowY + 36, 92, row.hue, row.name);
+      if (shape === 'person')
+        drawAvatar(ctx, x + 130, rowY + 36, 92, row.hue, row.name, this.look.theme.font);
       else this.drawCrest(ctx, x + 130, rowY + 36, row.hue, index);
       fillText(
         ctx,
         truncateName(row.name, 7),
         x + 196,
         rowY + 18,
-        `700 ${index === 0 ? 32 : 26}px ${FONT}`,
-        '#fff8ee',
+        `700 ${index === 0 ? 32 : 26}px ${this.look.theme.font}`,
+        this.look.theme.ink,
       );
-      fillText(ctx, formatScore(row.score), x + 196, rowY + 58, `700 24px ${FONT}`, color);
       fillText(
         ctx,
-        '火力值',
+        formatScore(row.score),
+        x + 196,
+        rowY + 58,
+        `700 24px ${this.look.theme.font}`,
+        color,
+      );
+      fillText(
+        ctx,
+        this.look.labels.score,
         x + 196 + ctx.measureText(formatScore(row.score)).width + 12,
         rowY + 60,
-        `500 16px ${FONT}`,
-        'rgba(255,236,210,0.55)',
+        `500 16px ${this.look.theme.font}`,
+        this.look.theme.muted,
       );
     });
     ctx.restore();
@@ -196,12 +233,19 @@ export class SideScene implements Scene {
   ): void {
     ctx.save();
     roundRect(ctx, x, y, w, h, 24);
-    ctx.fillStyle = 'rgba(16, 13, 18, 0.78)';
+    ctx.fillStyle = this.look.theme.panel;
     ctx.fill();
-    ctx.strokeStyle = 'rgba(240, 210, 160, 0.22)';
+    ctx.strokeStyle = this.look.theme.line;
     ctx.lineWidth = 1.5;
     ctx.stroke();
-    fillText(ctx, '礼物', x + 28, y + 40, `700 28px ${FONT}`, '#f6e7c8');
+    fillText(
+      ctx,
+      this.look.labels.gifts,
+      x + 28,
+      y + 40,
+      `700 28px ${this.look.theme.font}`,
+      this.look.theme.accent,
+    );
 
     ctx.save();
     roundRect(ctx, x + 16, y + 78, w - 32, h - 100, 16);
@@ -209,10 +253,10 @@ export class SideScene implements Scene {
     if (this.gifts.length === 0) {
       fillText(
         ctx,
-        '等待礼物',
+        this.look.labels.waiting,
         x + w / 2,
         y + h / 2,
-        `500 22px ${FONT}`,
+        `500 22px ${this.look.theme.font}`,
         'rgba(243,226,194,0.45)',
         'center',
       );
@@ -230,25 +274,25 @@ export class SideScene implements Scene {
       ctx.fill();
       const user = truncateName(gift.user, 6);
       const anchor = truncateName(gift.anchor, 6);
-      fillText(ctx, user, x + 52, gy + 48, `700 22px ${FONT}`, '#fff8ee');
-      ctx.font = `700 22px ${FONT}`;
+      fillText(ctx, user, x + 52, gy + 48, `700 22px ${this.look.theme.font}`, this.look.theme.ink);
+      ctx.font = `700 22px ${this.look.theme.font}`;
       const userWidth = ctx.measureText(user).width;
       fillText(
         ctx,
-        '赠送',
+        this.look.labels.gave,
         x + 64 + userWidth,
         gy + 48,
-        `600 16px ${FONT}`,
-        'rgba(255,255,255,0.7)',
+        `600 16px ${this.look.theme.font}`,
+        this.look.theme.muted,
       );
-      ctx.font = `600 16px ${FONT}`;
-      const giveWidth = ctx.measureText('赠送').width;
+      ctx.font = `600 16px ${this.look.theme.font}`;
+      const giveWidth = ctx.measureText(this.look.labels.gave).width;
       fillText(
         ctx,
         anchor,
         x + 76 + userWidth + giveWidth,
         gy + 48,
-        `700 22px ${FONT}`,
+        `700 22px ${this.look.theme.font}`,
         gift.color,
       );
       fillText(
@@ -256,8 +300,8 @@ export class SideScene implements Scene {
         `x${formatScore(gift.count)}`,
         x + w - 48,
         gy + 48,
-        `700 28px ${FONT}`,
-        '#fff8ee',
+        `700 28px ${this.look.theme.font}`,
+        this.look.theme.ink,
         'right',
       );
       ctx.globalAlpha = 1;

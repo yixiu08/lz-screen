@@ -1,6 +1,6 @@
 {
   "name": "longzhu-screen",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "龙珠直播活动大屏：挂屏排行、侧屏榜单与主屏弹幕的 HTML5 Canvas 渲染库",
   "type": "module",
   "main": "./dist/screen.cjs",
@@ -11,6 +11,14 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/longzhu-screen.js",
       "require": "./dist/screen.cjs"
+    },
+    "./grok": {
+      "types": "./dist/grok/commentator.d.ts",
+      "import": "./dist/grok.js"
+    },
+    "./adapters": {
+      "types": "./dist/adapters/index.d.ts",
+      "import": "./dist/adapters.js"
     }
   },
   "files": [
@@ -24,7 +32,7 @@
   },
   "scripts": {
     "dev": "vite --config vite.demo.config.ts",
-    "build": "tsc --noEmit && vite build && tsc -p tsconfig.build.json && vite build --config vite.demo.config.ts",
+    "build": "tsc --noEmit && vite build && vite build --config vite.extra.config.ts && tsc -p tsconfig.build.json && vite build --config vite.demo.config.ts",
     "test": "vitest run",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write ."

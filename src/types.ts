@@ -70,6 +70,75 @@ export interface RankApiOptions {
   eventId: number;
 }
 
+export type PresetId = 'longzhu' | 'minimal' | 'esports';
+
+export interface Theme {
+  id: string;
+  name: string;
+  font: string;
+  background: string;
+  glow: string;
+  glowMid: string;
+  grid: string;
+  ink: string;
+  muted: string;
+  accent: string;
+  panel: string;
+  line: string;
+  rank: readonly [string, string, string, string];
+  personal: string;
+  guild: string;
+  cheer: string;
+  personalInk: string;
+  guildInk: string;
+}
+
+export interface Labels {
+  brand: string;
+  show: string;
+  hangLeft: string;
+  hangRight: string;
+  side: string;
+  main: string;
+  score: string;
+  eliminated: string;
+  place: (rank: number) => string;
+  gifts: string;
+  waiting: string;
+  gave: string;
+  sentTo: string;
+  total: string;
+  guilds: string;
+  people: string;
+  personal: string;
+  guild: string;
+  cheer: string;
+  top: string;
+  rank: string;
+}
+
+export interface Rules {
+  sideGiftMin: number;
+  bigGiftMin: number;
+  /** Cheers (`yzcmmfp`) stay off every surface when this is false. */
+  showCheer: boolean;
+}
+
+export interface OverlayEvent {
+  kind: 'rank' | 'elimination' | 'gift' | 'score';
+  summary: string;
+  at: number;
+}
+
+/**
+ * A data source. `start` may call the session immediately.
+ * A custom adapter replaces the built-in mock and live feeds.
+ */
+export interface DataAdapter {
+  start(session: StageSession): void;
+  stop(): void;
+}
+
 export interface CreateStageOptions {
   type: ScreenType;
   /** `test` selects the rehearsal roster. Anything else uses the broadcast roster. */
@@ -79,12 +148,21 @@ export interface CreateStageOptions {
    * Those hosts are retired, so the default is an offline simulation.
    */
   live?: boolean;
-  /** When omitted, simulation runs unless `live` is true. */
+  /** When omitted, simulation runs unless `live` is true. Ignored when `adapter` is set. */
   mock?: boolean;
   anchors?: AnchorSeed[];
   wsUrl?: string;
   scoreWsUrl?: string;
   rankApi?: RankApiOptions;
+  /** Visual and copy preset. Defaults to the 2017 Longzhu show. */
+  preset?: PresetId;
+  theme?: Partial<Theme>;
+  labels?: Partial<Labels>;
+  rules?: Partial<Rules>;
+  /** Custom data source. When set, `mock` and `live` are not started. */
+  adapter?: DataAdapter;
+  /** Fired after the stage applies a rank, gift, elimination, or total-score change. */
+  onEvent?: (event: OverlayEvent) => void;
 }
 
 export type SimAction =

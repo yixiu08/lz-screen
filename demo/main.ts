@@ -1,57 +1,98 @@
 import screenjs from '../src/index';
-import type { ScreenType, SimAction } from '../src/index';
+import type { OverlayEvent, PresetId, ScreenType, SimAction } from '../src/index';
+import {
+  createGrokCommentator,
+  createMockCommentator,
+  type Commentator,
+} from '../src/grok/commentator';
 import { nextAction } from '../src/feed/mock';
 
+const KEY_STORAGE = 'longzhu-screen.xai-key';
+
 const SCENES: { id: ScreenType; label: string }[] = [
-  { id: 'guaping-left', label: '左挂屏' },
-  { id: 'guaping-right', label: '右挂屏' },
-  { id: 'ceping', label: '侧屏' },
-  { id: 'zhuping', label: '主屏' },
+  { id: 'guaping-left', label: 'Wall L' },
+  { id: 'guaping-right', label: 'Wall R' },
+  { id: 'ceping', label: 'Side' },
+  { id: 'zhuping', label: 'Main' },
+];
+
+const PRESETS: { id: PresetId; label: string }[] = [
+  { id: 'longzhu', label: 'Longzhu' },
+  { id: 'minimal', label: 'Minimal' },
+  { id: 'esports', label: 'Esports' },
 ];
 
 const ACTIONS: Record<ScreenType, [SimAction, string][]> = {
   'guaping-left': [
-    ['rank-tick', '刷新名次'],
-    ['eliminate', '淘汰末位'],
-    ['revive', '全部复活'],
+    ['rank-tick', 'Scores'],
+    ['eliminate', 'Eliminate'],
+    ['revive', 'Revive'],
   ],
   'guaping-right': [
-    ['rank-tick', '刷新名次'],
-    ['eliminate', '淘汰末位'],
-    ['revive', '全部复活'],
+    ['rank-tick', 'Scores'],
+    ['eliminate', 'Eliminate'],
+    ['revive', 'Revive'],
   ],
   ceping: [
-    ['gift', '送出礼物'],
-    ['big-gift', '大额礼物'],
-    ['shuffle-board', '刷新榜单'],
+    ['gift', 'Gift'],
+    ['big-gift', 'Big gift'],
+    ['shuffle-board', 'Shuffle'],
   ],
   zhuping: [
-    ['gift', '弹幕'],
-    ['big-gift', '大额礼物'],
-    ['score-bump', '火力 +'],
+    ['gift', 'Danmu'],
+    ['big-gift', 'Burst'],
+    ['score-bump', 'Score +'],
   ],
 };
 
 const params = new URLSearchParams(location.search);
 const requestedScene = params.get('type');
+const requestedPreset = params.get('preset');
 let scene: ScreenType = isScene(requestedScene) ? requestedScene : 'guaping-left';
-let env: 'cn' | 'test' = params.get('env') === 'test' ? 'test' : 'cn';
+let preset: PresetId = isPreset(requestedPreset) ? requestedPreset : 'longzhu';
+const env: 'cn' | 'test' = params.get('env') === 'test' ? 'test' : 'cn';
 const shot = params.get('shot');
 let auto = params.get('auto') !== '0' && !shot;
 let timer = 0;
+let speakQueue = 0;
+let speaking = false;
+let commentator: Commentator = createMockCommentator();
 
 const canvas = document.querySelector<HTMLCanvasElement>('#stage');
 const nav = document.querySelector<HTMLElement>('#scenes');
+const themes = document.querySelector<HTMLElement>('#themes');
 const dock = document.querySelector<HTMLElement>('#dock');
 const autoButton = document.querySelector<HTMLButtonElement>('#auto');
-const envButton = document.querySelector<HTMLButtonElement>('#env');
 const version = document.querySelector<HTMLElement>('#version');
+const lines = document.querySelector<HTMLOListElement>('#lines');
+const keyInput = document.querySelector<HTMLInputElement>('#xai-key');
+const mode = document.querySelector<HTMLElement>('#commentary-mode');
 
-if (!canvas || !nav || !dock || !autoButton || !envButton || !version) {
-  throw new Error('演示页结构不完整');
+if (
+  !canvas ||
+  !nav ||
+  !themes ||
+  !dock ||
+  !autoButton ||
+  !version ||
+  !lines ||
+  !keyInput ||
+  !mode
+) {
+  throw new Error('Demo markup is incomplete');
 }
 
+const sceneNav: HTMLElement = nav;
+const themeNav: HTMLElement = themes;
+const dockEl: HTMLElement = dock;
+const autoEl: HTMLButtonElement = autoButton;
+const lineList: HTMLOListElement = lines;
+const keyEl: HTMLInputElement = keyInput;
+const modeEl: HTMLElement = mode;
+
 version.textContent = `v${screenjs.version}`;
+keyInput.value = localStorage.getItem(KEY_STORAGE) ?? '';
+applyKey();
 
 for (const item of SCENES) {
   const button = document.createElement('button');
@@ -62,7 +103,19 @@ for (const item of SCENES) {
     scene = item.id;
     mount();
   });
-  nav.append(button);
+  sceneNav.append(button);
+}
+
+for (const item of PRESETS) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.textContent = item.label;
+  button.dataset.preset = item.id;
+  button.addEventListener('click', () => {
+    preset = item.id;
+    mount();
+  });
+  themeNav.append(button);
 }
 
 autoButton.addEventListener('click', () => {
@@ -70,9 +123,9 @@ autoButton.addEventListener('click', () => {
   syncAuto();
 });
 
-envButton.addEventListener('click', () => {
-  env = env === 'cn' ? 'test' : 'cn';
-  mount();
+keyInput.addEventListener('change', () => {
+  localStorage.setItem(KEY_STORAGE, keyInput.value.trim());
+  applyKey();
 });
 
 window.addEventListener('keydown', (event) => {
@@ -81,15 +134,6 @@ window.addEventListener('keydown', (event) => {
   if (index >= 0 && index < SCENES.length) {
     scene = SCENES[index].id;
     mount();
-    return;
-  }
-  if (event.key === 'a') {
-    auto = !auto;
-    syncAuto();
-  }
-  if (event.key === ' ') {
-    event.preventDefault();
-    screenjs.current?.simulate(ACTIONS[scene][0][0]);
   }
 });
 
@@ -97,23 +141,28 @@ void document.fonts.load('700 32px "Noto Sans SC"').then(() => mount());
 
 function mount(): void {
   window.clearInterval(timer);
+  document.documentElement.dataset.preset = preset;
   screenjs.createStage(canvas!, {
     type: scene,
     env,
+    preset,
     mock: false,
+    onEvent: (event) => void narrate(event),
   });
   const aspect = screenjs.current ? screenjs.current.design.w / screenjs.current.design.h : 2;
   document.querySelector<HTMLElement>('#stageBox')?.style.setProperty('--aspect', String(aspect));
-  for (const button of nav!.querySelectorAll('button')) {
+  for (const button of sceneNav.querySelectorAll('button')) {
     button.classList.toggle('active', button.dataset.scene === scene);
   }
-  envButton!.textContent = env === 'test' ? '彩排环境' : '正式环境';
+  for (const button of themeNav.querySelectorAll('button')) {
+    button.classList.toggle('active', button.dataset.preset === preset);
+  }
   renderDock();
   applyShot();
   syncAuto();
   const url = new URL(location.href);
   url.searchParams.set('type', scene);
-  url.searchParams.set('env', env);
+  url.searchParams.set('preset', preset);
   history.replaceState(null, '', url);
 }
 
@@ -124,31 +173,29 @@ function applyShot(): void {
   if (shot === 'gifts') {
     current.pushGift({ user: '南风', anchor: '破狼', count: 5200, itemType: 'yzcmgrp' });
     current.pushGift({ user: '星河', anchor: '金禾', count: 8888, itemType: 'yzcmghp' });
-    current.pushGift({ user: '阿栗', anchor: '艾米酱', count: 13140, itemType: 'yzcmgrp' });
   }
   if (shot === 'burst') {
-    current.pushGift({ user: '夜航船', anchor: '珮瑜', count: 666, itemType: 'yzcmghp' });
     current.pushGift({ user: '南风', anchor: '破狼', count: 12000, itemType: 'yzcmgrp' });
   }
 }
 
 function renderDock(): void {
-  dock!.replaceChildren();
+  dockEl.replaceChildren();
   const note = document.createElement('p');
-  note.textContent = '内置画面 · 模拟数据';
-  dock!.append(note);
+  note.textContent = preset === 'longzhu' ? 'Longzhu 2017 preset' : `${preset} preset`;
+  dockEl.append(note);
   for (const [action, label] of ACTIONS[scene]) {
     const button = document.createElement('button');
     button.type = 'button';
     button.textContent = label;
     button.addEventListener('click', () => screenjs.current?.simulate(action));
-    dock!.append(button);
+    dockEl.append(button);
   }
 }
 
 function syncAuto(): void {
-  autoButton!.setAttribute('aria-pressed', auto ? 'true' : 'false');
-  autoButton!.textContent = auto ? '自动演示中' : '自动演示';
+  autoEl.setAttribute('aria-pressed', auto ? 'true' : 'false');
+  autoEl.textContent = auto ? 'Auto' : 'Paused';
   window.clearInterval(timer);
   if (!auto || !screenjs.current) return;
   const current = screenjs.current;
@@ -158,6 +205,45 @@ function syncAuto(): void {
   }, 1400);
 }
 
+async function narrate(event: OverlayEvent): Promise<void> {
+  speakQueue += 1;
+  const important = event.kind === 'elimination' || event.kind === 'gift';
+  if (!important && speakQueue % 3 !== 0) return;
+  if (speaking) return;
+  speaking = true;
+  try {
+    const line = await commentator.speak(event);
+    pushLine(line);
+  } catch {
+    const fallback = await createMockCommentator().speak(event);
+    pushLine(fallback);
+  } finally {
+    speaking = false;
+  }
+}
+
+function pushLine(line: string): void {
+  const item = document.createElement('li');
+  item.textContent = line;
+  lineList.prepend(item);
+  while (lineList.children.length > 4) lineList.lastElementChild?.remove();
+}
+
+function applyKey(): void {
+  const key = keyEl.value.trim();
+  if (key) {
+    commentator = createGrokCommentator({ apiKey: key });
+    modeEl.textContent = 'Grok';
+  } else {
+    commentator = createMockCommentator();
+    modeEl.textContent = 'Built-in';
+  }
+}
+
 function isScene(value: string | null): value is ScreenType {
   return SCENES.some((item) => item.id === value);
+}
+
+function isPreset(value: string | null): value is PresetId {
+  return value === 'longzhu' || value === 'minimal' || value === 'esports';
 }

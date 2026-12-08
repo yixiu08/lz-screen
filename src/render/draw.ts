@@ -1,4 +1,5 @@
-import { FONT } from '../data/presets';
+import { LONGZHU_THEME } from '../config/look';
+import type { Theme } from '../types';
 
 export function roundRect(
   ctx: CanvasRenderingContext2D,
@@ -23,20 +24,21 @@ export function paintBackdrop(
   w: number,
   h: number,
   time: number,
+  theme: Theme = LONGZHU_THEME,
 ): void {
-  ctx.fillStyle = '#09080d';
+  ctx.fillStyle = theme.background;
   ctx.fillRect(0, 0, w, h);
 
   const glow = ctx.createRadialGradient(w * 0.5, h * 0.15, 40, w * 0.5, h * 0.2, w * 0.55);
-  glow.addColorStop(0, 'rgba(224, 170, 90, 0.16)');
-  glow.addColorStop(0.45, 'rgba(120, 40, 20, 0.08)');
+  glow.addColorStop(0, theme.glow);
+  glow.addColorStop(0.45, theme.glowMid);
   glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
   ctx.fillStyle = glow;
   ctx.fillRect(0, 0, w, h);
 
   ctx.save();
   ctx.globalAlpha = 0.045;
-  ctx.strokeStyle = '#f3e2c2';
+  ctx.strokeStyle = theme.grid;
   ctx.lineWidth = 1;
   const drift = (time * 12) % 80;
   for (let x = -80 + drift; x < w; x += 80) {
@@ -61,6 +63,7 @@ export function drawAvatar(
   size: number,
   hue: number,
   label: string,
+  font: string = LONGZHU_THEME.font,
 ): void {
   ctx.save();
   ctx.beginPath();
@@ -72,18 +75,18 @@ export function drawAvatar(
   ctx.fillStyle = gradient;
   ctx.fillRect(x - size / 2, y - size / 2, size, size);
   ctx.fillStyle = 'rgba(255,255,255,0.86)';
-  ctx.font = `700 ${Math.round(size * 0.38)}px ${FONT}`;
+  ctx.font = `700 ${Math.round(size * 0.38)}px ${font}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(Array.from(label)[0] ?? '', x, y + 1);
   ctx.restore();
 }
 
-export function rankColor(rank: number): string {
-  if (rank === 1) return '#ffd978';
-  if (rank === 2) return '#e7eef7';
-  if (rank === 3) return '#e2a56a';
-  return '#d9d0c4';
+export function rankColor(rank: number, theme: Theme = LONGZHU_THEME): string {
+  if (rank === 1) return theme.rank[0];
+  if (rank === 2) return theme.rank[1];
+  if (rank === 3) return theme.rank[2];
+  return theme.rank[3];
 }
 
 export function fillText(

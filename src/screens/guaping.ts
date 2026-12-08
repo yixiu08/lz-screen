@@ -1,4 +1,4 @@
-import { FONT } from '../data/presets';
+import type { OverlayLook } from '../config/look';
 import { formatScore, truncateName } from '../logic/format';
 import { applyRankMessage, commitUpdates } from '../logic/rank';
 import { eliminateLowest, reviveAnchors, seedAnchors, tickAnchorScores } from '../logic/simulate';
@@ -19,10 +19,11 @@ export class GuapingScene implements Scene {
     private readonly design: DesignSize,
     seeds: readonly AnchorSeed[],
     side: 'left' | 'right',
+    private readonly look: OverlayLook,
   ) {
     this.anchors = seedAnchors(seeds);
     this.flames = this.anchors.map(() => new EmberField(32));
-    this.title = side === 'left' ? '左挂屏' : '右挂屏';
+    this.title = side === 'left' ? look.labels.hangLeft : look.labels.hangRight;
   }
 
   update(dt: number): void {
@@ -45,15 +46,22 @@ export class GuapingScene implements Scene {
 
   draw(ctx: CanvasRenderingContext2D): void {
     const { w, h } = this.design;
-    paintBackdrop(ctx, w, h, this.time);
-    fillText(ctx, 'LONGZHU', 64, 36, `700 22px ${FONT}`, '#f0d7a4');
+    paintBackdrop(ctx, w, h, this.time, this.look.theme);
     fillText(
       ctx,
-      `一战成名  ·  ${this.title}`,
+      this.look.labels.brand,
+      64,
+      36,
+      `700 22px ${this.look.theme.font}`,
+      this.look.theme.accent,
+    );
+    fillText(
+      ctx,
+      `${this.look.labels.show}  ·  ${this.title}`,
       210,
       36,
-      `500 22px ${FONT}`,
-      'rgba(243,226,194,0.72)',
+      `500 22px ${this.look.theme.font}`,
+      this.look.theme.muted,
     );
 
     for (let i = 0; i < this.anchors.length; i += 1) {
@@ -66,7 +74,24 @@ export class GuapingScene implements Scene {
   }
 
   applyRank(message: RankMessage): void {
-    commitUpdates(this.anchors, applyRankMessage(this.anchors, message));
+    const updates = applyRankMessage(this.anchors, message);
+    commitUpdates(this.anchors, updates);
+    const eliminated = updates.filter((update) => update.justEliminated);
+    if (eliminated.length) {
+      this.look.emit?.({
+        kind: 'elimination',
+        summary: `${eliminated.length}`,
+        at: Date.now(),
+      });
+    }
+    const leader = [...this.anchors]
+      .filter((anchor) => !anchor.out)
+      .sort((a, b) => a.rank - b.rank)[0];
+    this.look.emit?.({
+      kind: 'rank',
+      summary: leader ? `${leader.name} #${leader.rank}` : '',
+      at: Date.now(),
+    });
   }
 
   pushGift(): void {}
@@ -146,7 +171,7 @@ export class GuapingScene implements Scene {
     ctx.globalAlpha = 1;
 
     ctx.fillStyle = 'rgba(255,248,236,0.92)';
-    ctx.font = `700 120px ${FONT}`;
+    ctx.font = `700 120px ${this.look.theme.font}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(Array.from(anchor.name)[0] ?? '', 0, h * 0.34);
@@ -161,14 +186,21 @@ export class GuapingScene implements Scene {
     this.drawFlame(ctx, w, h, anchor.rank);
     field.draw(ctx);
 
-    const color = rankColor(anchor.rank);
-    fillText(ctx, String(anchor.rank).padStart(2, '0'), -w / 2 + 28, 48, `700 42px ${FONT}`, color);
+    const color = rankColor(anchor.rank, this.look.theme);
+    fillText(
+      ctx,
+      String(anchor.rank).padStart(2, '0'),
+      -w / 2 + 28,
+      48,
+      `700 42px ${this.look.theme.font}`,
+      color,
+    );
     fillText(
       ctx,
       anchor.rank <= 3 ? 'TOP' : 'RANK',
       w / 2 - 28,
       48,
-      `600 16px ${FONT}`,
+      `600 16px ${this.look.theme.font}`,
       color,
       'right',
     );
@@ -178,12 +210,28 @@ export class GuapingScene implements Scene {
       truncateName(anchor.name, 8),
       0,
       h - 196,
-      `700 48px ${FONT}`,
+      `700 48px ${this.look.theme.font}`,
       '#fff8ee',
       'center',
     );
-    fillText(ctx, '火力值', 0, h - 142, `500 18px ${FONT}`, 'rgba(255,236,210,0.62)', 'center');
-    fillText(ctx, formatScore(anchor.score), 0, h - 96, `700 46px ${FONT}`, '#fff8ee', 'center');
+    fillText(
+      ctx,
+      this.look.labels.score,
+      0,
+      h - 142,
+      `500 18px ${this.look.theme.font}`,
+      this.look.theme.muted,
+      'center',
+    );
+    fillText(
+      ctx,
+      formatScore(anchor.score),
+      0,
+      h - 96,
+      `700 46px ${this.look.theme.font}`,
+      '#fff8ee',
+      'center',
+    );
 
     ctx.strokeStyle = 'rgba(240, 210, 160, 0.45)';
     ctx.lineWidth = 2;
@@ -202,33 +250,66 @@ export class GuapingScene implements Scene {
     ctx.fillStyle = bg;
     ctx.fillRect(-w / 2, 0, w, h);
 
-    ctx.strokeStyle = 'rgba(224, 177, 90, 0.55)';
+    ctx.strokeStyle = this.look.theme.line;
     ctx.lineWidth = 2;
     roundRect(ctx, -w / 2 + 18, 18, w - 36, h - 36, 22);
     ctx.stroke();
 
-    fillText(ctx, 'LONGZHU', 0, 120, `700 22px ${FONT}`, '#e0b15a', 'center');
-    fillText(ctx, '已淘汰', 0, h * 0.4, `700 72px ${FONT}`, '#f3e2c2', 'center');
+    fillText(
+      ctx,
+      this.look.labels.brand,
+      0,
+      120,
+      `700 22px ${this.look.theme.font}`,
+      this.look.theme.accent,
+      'center',
+    );
+    const eliminatedSize = this.look.labels.eliminated.length > 8 ? 40 : 72;
+    fillText(
+      ctx,
+      this.look.labels.eliminated,
+      0,
+      h * 0.4,
+      `700 ${eliminatedSize}px ${this.look.theme.font}`,
+      this.look.theme.ink,
+      'center',
+    );
     fillText(
       ctx,
       truncateName(anchor.name, 8),
       0,
       h * 0.4 + 84,
-      `600 36px ${FONT}`,
+      `600 36px ${this.look.theme.font}`,
       '#fff8ee',
       'center',
     );
     fillText(
       ctx,
-      `第 ${anchor.rank} 名`,
+      this.look.labels.place(anchor.rank),
       0,
       h * 0.4 + 150,
-      `500 28px ${FONT}`,
-      '#e0b15a',
+      `500 28px ${this.look.theme.font}`,
+      this.look.theme.accent,
       'center',
     );
-    fillText(ctx, formatScore(anchor.score), 0, h - 120, `700 40px ${FONT}`, '#fff8ee', 'center');
-    fillText(ctx, '火力值', 0, h - 72, `500 18px ${FONT}`, 'rgba(243,226,194,0.6)', 'center');
+    fillText(
+      ctx,
+      formatScore(anchor.score),
+      0,
+      h - 120,
+      `700 40px ${this.look.theme.font}`,
+      '#fff8ee',
+      'center',
+    );
+    fillText(
+      ctx,
+      this.look.labels.score,
+      0,
+      h - 72,
+      `500 18px ${this.look.theme.font}`,
+      this.look.theme.muted,
+      'center',
+    );
     ctx.restore();
   }
 
