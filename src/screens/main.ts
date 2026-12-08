@@ -88,7 +88,14 @@ export class MainScene implements Scene {
 
   draw(ctx: CanvasRenderingContext2D): void {
     const { w, h } = this.design;
-    paintBackdrop(ctx, w, h, this.time, this.look.theme);
+    paintBackdrop(
+      ctx,
+      w,
+      h,
+      this.time,
+      this.look.theme,
+      this.look.renderer === 'webgl' ? 'transparent' : 'opaque',
+    );
     this.drawWings(ctx, w, h);
     this.embers.draw(ctx);
     for (const item of this.danmu) this.drawDanmu(ctx, item);

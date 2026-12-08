@@ -10,9 +10,14 @@ export default defineConfig({
       entry: {
         grok: 'src/grok/commentator.ts',
         adapters: 'src/adapters/index.ts',
+        react: 'src/react/stage.ts',
+        vue: 'src/vue/stage.ts',
       },
       formats: ['es'],
       fileName: (_format, entryName) => `${entryName}.js`,
+    },
+    rollupOptions: {
+      external: ['react', 'vue'],
     },
   },
 });

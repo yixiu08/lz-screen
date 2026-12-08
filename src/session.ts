@@ -4,6 +4,7 @@ import { LiveFeed } from './feed/live';
 import { MockFeed } from './feed/mock';
 import type { LiveSocket } from './net/live-socket';
 import { ScreenStage } from './render/stage';
+import { WebGLBackdrop } from './render/webgl-backdrop';
 import { GuapingScene } from './screens/guaping';
 import { MainScene } from './screens/main';
 import { SideScene } from './screens/side';
@@ -43,8 +44,11 @@ export function openSession(
 
   closeSession(api);
   const look = resolveLook(options);
+  const wantWebGL = options.renderer === 'webgl';
+  const webgl = wantWebGL ? WebGLBackdrop.tryCreate(canvas) : null;
+  look.renderer = webgl ? 'webgl' : 'canvas2d';
   const scene = createScene(options, design, look);
-  const stage = new ScreenStage(canvas, design, scene);
+  const stage = new ScreenStage(canvas, design, scene, webgl, look.theme.background);
   const token = ++serial;
   activeToken = token;
   const session = bindSession(api, scene, options.type, design, token);

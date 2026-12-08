@@ -17,6 +17,10 @@
 
 ![电竞预设](docs/theme-esports.png)
 
+![演播桌](docs/theme-sports.png)
+
+![灯会](docs/theme-festival.png)
+
 ## 特性
 
 - 三种画面：五人挂屏（左或右名单）、侧屏榜、主屏。
@@ -75,11 +79,29 @@ screenjs.createStage(canvas, {
 });
 ```
 
-| 预设      | 外观       | 侧屏礼物 | 全屏大额 | 呐喊   |
-| --------- | ---------- | -------- | -------- | ------ |
-| `longzhu` | 2017 黑金  | 3344     | 9999     | 不上屏 |
-| `minimal` | 纸面与墨色 | 100      | 1000     | 不上屏 |
-| `esports` | 青与品红   | 500      | 5000     | 上屏   |
+| 预设       | 外观       | 侧屏礼物 | 全屏大额 | 呐喊   |
+| ---------- | ---------- | -------- | -------- | ------ |
+| `longzhu`  | 2017 黑金  | 3344     | 9999     | 不上屏 |
+| `minimal`  | 纸面与墨色 | 100      | 1000     | 不上屏 |
+| `esports`  | 青与品红   | 500      | 5000     | 上屏   |
+| `sports`   | 演播桌     | 200      | 2000     | 不上屏 |
+| `festival` | 灯会红金   | 520      | 5200     | 上屏   |
+
+`locale: 'en' | 'zh-CN'` 只换画面文案，不换颜色。不传则沿用预设文案。词典在 `src/i18n`。
+
+`renderer: 'webgl'` 是实验选项：用 WebGL2 在 2D 界面后面画背景和火星，没有 WebGL2 时退回 Canvas 2D。
+
+React 和 Vue 封装是可选入口，不在 UMD 里。`react` 和 `vue` 是可选 peer 依赖。
+
+```tsx
+import { LongzhuStage } from 'longzhu-screen/react';
+```
+
+```vue
+import { LongzhuStage } from 'longzhu-screen/vue';
+```
+
+OBS 浏览器源说明在 [docs/obs.md](docs/obs.md)。
 
 `showCheer: false` 时 `yzcmmfp` 不会出现在任何画面上，这是 2017 年的行为。礼物类型仍是 `yzcmgrp`（个人）、`yzcmghp`（公会）、`yzcmmfp`（呐喊）。
 
@@ -167,8 +189,15 @@ npm run build   # dist/ 库、dist/grok.js、dist/adapters.js、demo-dist/
 
 ## 路线
 
-开放的 issue 里有 React / Vue 封装、OBS 浏览器源说明、更多主题、WebGL 渲染和更完整的 i18n。欢迎贡献，从 [CONTRIBUTING.md](CONTRIBUTING.md) 看起。
+还没排期，也没有单独开 issue：
 
-## 2.1
+- 给 OBS 抠像用的透明画布。
+- 用真实头像替换生成的文字头像。
+- 回放 JSONL 事件日志的适配器。
+- 从 URL 加载的主题包。
 
-2.1 加上了预设、适配器、文案、规则和 Grok 解说，没有拿掉 `screenjs.createStage(canvas, { type, env })`。默认预设仍是 2017 年的龙珠画面。详见 [CHANGELOG.md](CHANGELOG.md)。
+欢迎贡献，从 [CONTRIBUTING.md](CONTRIBUTING.md) 看起。
+
+## 2.2
+
+2.2 加上了 `en` / `zh-CN`、体育桌和灯会两个主题、实验性 WebGL 背景，以及可选的 React / Vue 封装。`screenjs.createStage(canvas, { type, env })` 仍是 2017 年的龙珠画面。详见 [CHANGELOG.md](CHANGELOG.md)。

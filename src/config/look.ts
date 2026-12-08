@@ -1,3 +1,4 @@
+import { labelsForLocale } from '../i18n';
 import type {
   CreateStageOptions,
   GiftInput,
@@ -15,6 +16,8 @@ export interface OverlayLook {
   labels: Labels;
   rules: Rules;
   emit?: (event: OverlayEvent) => void;
+  /** `webgl` means the 2D pass should leave the backdrop transparent. */
+  renderer: 'canvas2d' | 'webgl';
 }
 
 const SANS = '"Noto Sans SC","PingFang SC","Microsoft YaHei","Segoe UI",sans-serif';
@@ -161,6 +164,48 @@ export const LONGZHU_RULES: Rules = {
   showCheer: false,
 };
 
+export const SPORTS_THEME: Theme = {
+  id: 'sports',
+  name: 'Sports desk',
+  font: '"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif',
+  background: '#e7eef6',
+  glow: 'rgba(15, 76, 129, 0.12)',
+  glowMid: 'rgba(15, 118, 110, 0.06)',
+  grid: '#0f172a',
+  ink: '#0f172a',
+  muted: 'rgba(15,23,42,0.62)',
+  accent: '#0f766e',
+  panel: 'rgba(255,255,255,0.92)',
+  line: 'rgba(15, 76, 129, 0.22)',
+  rank: ['#0f4c81', '#334155', '#b45309', '#64748b'],
+  personal: '#0f4c81',
+  guild: '#0f766e',
+  cheer: '#b45309',
+  personalInk: '#f8fafc',
+  guildInk: '#f0fdfa',
+};
+
+export const FESTIVAL_THEME: Theme = {
+  id: 'festival',
+  name: 'Lantern festival',
+  font: SANS,
+  background: '#1a0b12',
+  glow: 'rgba(255, 92, 53, 0.22)',
+  glowMid: 'rgba(255, 196, 84, 0.1)',
+  grid: '#ffd7a1',
+  ink: '#fff6ea',
+  muted: 'rgba(255, 228, 196, 0.75)',
+  accent: '#ffb020',
+  panel: 'rgba(42, 12, 22, 0.84)',
+  line: 'rgba(255, 176, 32, 0.4)',
+  rank: ['#ffb020', '#ffe7c2', '#ff5c35', '#e7b8c8'],
+  personal: '#ff5c35',
+  guild: '#ffb020',
+  cheer: '#ffd7a1',
+  personalInk: '#2a0a08',
+  guildInk: '#2a1604',
+};
+
 const PRESETS: Record<PresetId, { theme: Theme; labels: Labels; rules: Rules }> = {
   longzhu: { theme: LONGZHU_THEME, labels: LONGZHU_LABELS, rules: LONGZHU_RULES },
   minimal: {
@@ -173,21 +218,39 @@ const PRESETS: Record<PresetId, { theme: Theme; labels: Labels; rules: Rules }> 
     labels: ESPORTS_LABELS,
     rules: { sideGiftMin: 500, bigGiftMin: 5000, showCheer: true },
   },
+  sports: {
+    theme: SPORTS_THEME,
+    labels: MINIMAL_LABELS,
+    rules: { sideGiftMin: 200, bigGiftMin: 2000, showCheer: false },
+  },
+  festival: {
+    theme: FESTIVAL_THEME,
+    labels: LONGZHU_LABELS,
+    rules: { sideGiftMin: 520, bigGiftMin: 5200, showCheer: true },
+  },
 };
 
 export function isPresetId(value: string | undefined): value is PresetId {
-  return value === 'longzhu' || value === 'minimal' || value === 'esports';
+  return (
+    value === 'longzhu' ||
+    value === 'minimal' ||
+    value === 'esports' ||
+    value === 'sports' ||
+    value === 'festival'
+  );
 }
 
 export function resolveLook(options: CreateStageOptions = { type: 'guaping-left' }): OverlayLook {
   const preset = isPresetId(options.preset) ? options.preset : 'longzhu';
   const base = PRESETS[preset];
+  const localeLabels = options.locale ? labelsForLocale(options.locale) : base.labels;
   return {
     preset,
     theme: { ...base.theme, ...options.theme, rank: options.theme?.rank ?? base.theme.rank },
-    labels: { ...base.labels, ...options.labels },
+    labels: { ...localeLabels, ...options.labels },
     rules: { ...base.rules, ...options.rules },
     emit: options.onEvent,
+    renderer: 'canvas2d',
   };
 }
 

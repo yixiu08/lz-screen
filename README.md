@@ -17,6 +17,10 @@ A configurable HTML5 canvas overlay for live streams: ranking walls, a side lead
 
 ![Esports preset](docs/theme-esports.png)
 
+![Sports desk](docs/theme-sports.png)
+
+![Lantern festival](docs/theme-festival.png)
+
 ## Features
 
 - Three stage layouts: five-anchor wall (left or right roster), side leaderboard, main broadcast screen.
@@ -75,11 +79,29 @@ screenjs.createStage(canvas, {
 });
 ```
 
-| Preset    | Look                | Side gift | Full-screen burst | Cheers |
-| --------- | ------------------- | --------- | ----------------- | ------ |
-| `longzhu` | 2017 gold broadcast | 3344      | 9999              | hidden |
-| `minimal` | Paper and ink       | 100       | 1000              | hidden |
-| `esports` | Cyan and magenta    | 500       | 5000              | shown  |
+| Preset     | Look                 | Side gift | Full-screen burst | Cheers |
+| ---------- | -------------------- | --------- | ----------------- | ------ |
+| `longzhu`  | 2017 gold broadcast  | 3344      | 9999              | hidden |
+| `minimal`  | Paper and ink        | 100       | 1000              | hidden |
+| `esports`  | Cyan and magenta     | 500       | 5000              | shown  |
+| `sports`   | Broadcast desk       | 200       | 2000              | hidden |
+| `festival` | Lantern red and gold | 520       | 5200              | shown  |
+
+`locale: 'en' | 'zh-CN'` replaces the preset's labels and leaves the colors alone. Omit it to keep the preset's own wording. Dictionaries live in `src/i18n`.
+
+`renderer: 'webgl'` is experimental. It paints the backdrop and embers with WebGL2 on a canvas behind the 2D UI, and uses Canvas 2D if WebGL2 is missing.
+
+React and Vue wrappers are optional entry points, not part of the UMD build. `react` and `vue` are optional peer dependencies.
+
+```tsx
+import { LongzhuStage } from 'longzhu-screen/react';
+```
+
+```vue
+import { LongzhuStage } from 'longzhu-screen/vue';
+```
+
+OBS setup, including the browser-source size and CSS that hides the demo chrome, is in [docs/obs.md](docs/obs.md).
 
 `showCheer: false` keeps `yzcmmfp` off every surface, which is what the 2017 show did. Gift item types remain `yzcmgrp` (personal), `yzcmghp` (guild), and `yzcmmfp` (cheer).
 
@@ -173,8 +195,15 @@ The 2026 modernization of this repository — the TypeScript port, the canvas re
 
 ## Roadmap
 
-See the open issues for React and Vue wrappers, an OBS browser-source guide, more themes, a WebGL renderer, and fuller i18n. Contributions are welcome; start with [CONTRIBUTING.md](CONTRIBUTING.md).
+Not scheduled, and not filed as issues yet:
 
-## 2.1 notes
+- A transparent-canvas mode for keyed OBS overlays.
+- Per-anchor portrait images instead of generated monograms.
+- A recorded-show playback adapter that replays a JSONL event log.
+- Shared theme packs loadable from a URL.
 
-2.1 adds presets, adapters, labels, rules, and the Grok commentator without removing `screenjs.createStage(canvas, { type, env })`. The default preset is still the 2017 Longzhu show. See [CHANGELOG.md](CHANGELOG.md).
+Contributions are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## 2.2 notes
+
+2.2 adds locales, two themes, an experimental WebGL backdrop, and optional React and Vue wrappers. `screenjs.createStage(canvas, { type, env })` is still the 2017 Longzhu show. See [CHANGELOG.md](CHANGELOG.md).

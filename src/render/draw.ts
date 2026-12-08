@@ -25,7 +25,9 @@ export function paintBackdrop(
   h: number,
   time: number,
   theme: Theme = LONGZHU_THEME,
+  mode: 'opaque' | 'transparent' = 'opaque',
 ): void {
+  if (mode === 'transparent') return;
   ctx.fillStyle = theme.background;
   ctx.fillRect(0, 0, w, h);
 

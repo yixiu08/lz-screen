@@ -1,5 +1,6 @@
 import { fitContain } from '../logic/scale';
 import type { DesignSize, Scene } from '../types';
+import { hexToRgb, WebGLBackdrop } from './webgl-backdrop';
 
 export class ScreenStage {
   readonly canvas: HTMLCanvasElement;
@@ -13,14 +14,24 @@ export class ScreenStage {
   private running = false;
   private last = 0;
   private reduceMotion = false;
+  private readonly webgl: WebGLBackdrop | null;
+  private readonly backdropRgb: readonly [number, number, number];
 
-  constructor(canvas: HTMLCanvasElement, design: DesignSize, scene: Scene) {
+  constructor(
+    canvas: HTMLCanvasElement,
+    design: DesignSize,
+    scene: Scene,
+    webgl: WebGLBackdrop | null = null,
+    backdrop = '#09080d',
+  ) {
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('无法获取 Canvas 2D 上下文');
     this.canvas = canvas;
     this.design = design;
     this.ctx = ctx;
     this.scene = scene;
+    this.webgl = webgl;
+    this.backdropRgb = hexToRgb(backdrop);
     this.reduceMotion =
       typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.onResize = () => {
@@ -54,6 +65,7 @@ export class ScreenStage {
     document.removeEventListener('visibilitychange', this.onVisibility);
     this.observer?.disconnect();
     this.observer = null;
+    this.webgl?.destroy();
     this.scene.destroy();
   }
 
@@ -75,16 +87,18 @@ export class ScreenStage {
     const dt = this.reduceMotion ? 0 : this.last ? Math.min(0.05, (now - this.last) / 1000) : 0;
     this.last = now;
     this.scene.update(dt);
-    this.drawFrame();
+    this.drawFrame(dt);
     this.raf = requestAnimationFrame(this.frame);
   };
 
-  private drawFrame(): void {
+  private drawFrame(dt: number): void {
     const box = this.canvas.getBoundingClientRect();
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const viewW = box.width || this.canvas.clientWidth || this.design.w;
     const viewH = box.height || this.canvas.clientHeight || this.design.h;
     this.syncBackingStore(viewW, viewH, dpr);
+    this.webgl?.resize(this.canvas.width, this.canvas.height);
+    this.webgl?.draw(dt, this.backdropRgb);
     const ctx = this.ctx;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
