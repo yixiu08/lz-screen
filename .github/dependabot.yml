@@ -4,6 +4,12 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      # typescript-eslint 8.x peers on typescript >=4.8.4 <6.1.0, so npm ci
+      # cannot install TypeScript 7. Revisit when the linter accepts it.
+      - dependency-name: typescript
+        versions:
+          - '>=7'
   - package-ecosystem: github-actions
     directory: /
     schedule:
